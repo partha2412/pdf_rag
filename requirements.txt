@@ -1,0 +1,13 @@
+
+fastapi
+uvicorn[standard]
+python-multipart
+
+opencv-python
+PyMuPDF
+numpy
+pytesseract
+pydantic-settings
+qdrant-client
+sentence-transformers
+ollama

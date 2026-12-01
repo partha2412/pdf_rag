@@ -1,0 +1,64 @@
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution
+build/
+dist/
+*.egg-info/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Testing
+data/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Model cache
+.cache/
+models/
+*.pt
+*.pth
+*.onnx
+
+# Temporary files
+temp/
+tmp/
+uploads/
+output/
+
+# Qdrant local storage
+qdrant_storage/
+
+# Generated files
+*.pdf
+*.png
+*.jpg
+*.jpeg
