@@ -29,7 +29,7 @@ async def ingest_pdf(file: UploadFile = File(...)):
         
         # Extract text
         text = extract_pdf_to_string(str(file_path))
-        print(text)
+        # print(text)
         # split into chunks
         chunks = create_chunks(text=text, source=file.filename, overlap=0)
         #store in vector DB
@@ -66,3 +66,4 @@ async def ask_question(query: str, top_k: int=5):
         return result
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error generating answer: {str(e)}")
+
