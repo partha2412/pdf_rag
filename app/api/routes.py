@@ -3,6 +3,7 @@ from pathlib import Path
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from app.schemas import QueryRequest, QueryResponse, UploadResponse
 from app.services.pdf_processor import process_pdf
+from app.services.pdf_to_text import extract_pdf_to_string
 from app.services.vector_store import store_chunks
 from app.services.rag_engine import generate_answer
 from app.services.chunk_text import create_chunks
@@ -27,18 +28,19 @@ async def ingest_pdf(file: UploadFile = File(...)):
             shutil.copyfileobj(file.file, buffer)
         
         # Extract text
-        text = process_pdf(str(file_path))
+        text = extract_pdf_to_string(str(file_path))
+        print(text)
         # split into chunks
         chunks = create_chunks(text=text, source=file.filename, overlap=0)
         #store in vector DB
         chunks_stored = store_chunks(chunks, source=file.filename)
         
-        return {"text":text, "chunk": chunks, "db": chunks_stored}
-        # return UploadResponse(
-        #     filename=file.filename,
-        #     chunks_added=chunks_stored,
-        #     message="PDF ingested successfully.",
-        # )
+        # return {"text":text, "chunk": chunks, "db": chunks_stored}
+        return UploadResponse(
+            filename=file.filename,
+            chunks_added=chunks_stored,
+            message="PDF ingested successfully.",
+        )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to process PDF: {str(e)}")
     finally:

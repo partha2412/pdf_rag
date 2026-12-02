@@ -11,7 +11,7 @@ pytesseract.pytesseract.tesseract_cmd = (
     r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 )
 
-def detect_red_boxes(pdf_path, dpi=200, min_area=20000):
+def detect_red_boxes(pdf_path, dpi=200, min_area=20000) -> list:
     """
     Detects red bounding boxes on every page of a PDF using OpenCV.
     Returns a list of dicts: [{"page": 1, "boxes": [(x, y, w, h), ...]}, ...]
