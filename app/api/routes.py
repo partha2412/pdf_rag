@@ -36,7 +36,7 @@ async def ingest_pdf(file: UploadFile = File(...)):
         #store in vector DB
         # chunks_stored = store_chunks(chunks, source=file.filename)
         result = store_pdf_chunks(chunks=chunks, file_name=file.filename)
-        return {"textx":text, "chunk": chunks, "result":result}
+        # return {"textx":text, "chunk": chunks, "result":result}
         return UploadResponse(
             filename=file.filename,
             chunks_added=result.get("stored_chunks", 0),
