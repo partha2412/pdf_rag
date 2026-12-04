@@ -2,8 +2,8 @@ import re
 
 def create_chunks(
     raw_text: str,
-    chunk_size: int = 400,
-    overlap: int = 50
+    chunk_size: int = 800,
+    overlap: int = 150
 ) -> list[dict]:
     page_pattern = r"=====PAGE\s+(\d+)(?:\s*\(Split:\s*\w+\))?====="
     parts = re.split(page_pattern, raw_text)
