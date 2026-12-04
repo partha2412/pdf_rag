@@ -39,7 +39,9 @@ def generate_answer(query: str, top_k: int = 5) -> Tuple[str, List[SourceChunk]]
             {"role": "user", "content": user_prompt},
         ],
         options={
-            "temperature": 0.3,
+            "temperature": 0.1,
+            'num_ctx': 2048,
+            'num_predict': -2,
         },
     )
 
