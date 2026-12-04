@@ -113,61 +113,57 @@ def store_pdf_chunks(chunks: List[Dict[str, Any]], file_name: str) -> Dict[str, 
     }
 
 
-def search_pdf_chunks(
-    query: str,
-    file_name: str | None = None,
-    page: int | None = None,
-    top_k: int = 3,
-) -> Dict[str, Any]:
+def search_pdf_chunks(query: str, top_k: int = 5) -> Dict[str, Any]:
     """
-    Searches stored chunks by semantic similarity, with optional filtering by file_name and page.
-    Returns a status dictionary containing matched results.
+    Searches across all stored PDFs by semantic similarity.
+    Takes only `query` and `top_k`, returning matched results and formatted LLM context.
     """
     client = _get_client()
 
     if not client.collection_exists(COLLECTION_NAME):
         return {
             "status": "empty",
+            "count": 0,
+            "context": "",
             "results": [],
             "message": "Collection does not exist yet. Store a PDF first.",
         }
 
-    # Build optional filters
-    conditions = []
-    if file_name:
-        conditions.append(FieldCondition(key="file_name", match=MatchValue(value=file_name)))
-    if page is not None:
-        conditions.append(FieldCondition(key="page", match=MatchValue(value=page)))
-
-    query_filter = Filter(must=conditions) if conditions else None
-
-    # Embed query and search
+    # Embed query and search across all stored documents
     query_vector = _embedding_model.encode(query).tolist()
     response = client.query_points(
         collection_name=COLLECTION_NAME,
         query=query_vector,
-        query_filter=query_filter,
         limit=top_k,
         with_payload=True,
     )
 
     matches = []
+    context_blocks = []
+
     for hit in response.points:
         payload = hit.payload or {}
+        source_file = payload.get("file_name", "Unknown")
+        page_num = payload.get("page")
+        content = payload.get("content", "")
+
         matches.append(
             {
                 "score": round(hit.score, 4),
-                "file_name": payload.get("file_name"),
+                "file_name": source_file,
                 "chunk_id": payload.get("chunk_id"),
-                "page": payload.get("page"),
+                "page": page_num,
                 "part": payload.get("part"),
-                "content": payload.get("content"),
+                "content": content,
             }
         )
 
+        page_label = f"Page {page_num}" if page_num is not None else "Page N/A"
+        context_blocks.append(f"[Source: {source_file} | {page_label}]\n{content}")
 
     return {
         "status": "success" if matches else "no_matches",
         "count": len(matches),
+        "context": "\n\n---\n\n".join(context_blocks),
         "results": matches,
     }

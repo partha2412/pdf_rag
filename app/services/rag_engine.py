@@ -1,14 +1,15 @@
-from typing import Tuple, List
+from typing import List, Tuple
 import ollama
 from app.schemas import SourceChunk
-from app.services.vector_store import search_similar_chunks
+from app.services.vector_db import search_pdf_chunks
 
 OLLAMA_MODEL = "llama3.1:8b"
 
 
 def generate_answer(query: str, top_k: int = 5) -> Tuple[str, List[SourceChunk]]:
     """Retrieve relevant PDF context and generate a grounded response via Ollama."""
-    retrieved = search_similar_chunks(query=query, top_k=top_k)
+    search_res = search_pdf_chunks(query=query, top_k=top_k)
+    retrieved = search_res.get("results", [])
 
     if not retrieved:
         return (
@@ -16,23 +17,16 @@ def generate_answer(query: str, top_k: int = 5) -> Tuple[str, List[SourceChunk]]
             [],
         )
 
-    context_blocks = [
-        f"[Source: {item['source']}, Page {item['page']}]\n{item['text']}"
-        for item in retrieved
-    ]
-    context_text = "\n\n---\n\n".join(context_blocks)
-
-    
+    # Use the pre-formatted context string directly from search_pdf_chunks
+    context_text = search_res["context"]
+    # print(context_text)
     system_prompt = (
-        "You are a precise PDF question-answering assistant. "
-        "Answer the user's question using only the information provided in the PDF context. Don't mention According to the provided context...etc "
-        "Combine relevant information from multiple context chunks when necessary. "
-        "Provide direct, clear, and concise answers without mentioning phrases like "
-        "'according to the context' or 'based on the provided document'. "
-        "If the answer cannot be found in the provided context, explicitly state "
-        "'I don't have enough information to answer this question.' "
-        "Never assume, hallucinate, or introduce external information. "
-        "Ignore irrelevant context and include only information relevant to the question."
+    "You are a precise PDF question-answering assistant. Follow these rules strictly:\n"
+    "Use ONLY the facts provided in the Context below. Do not use outside knowledge, assume, or extrapolate.\n"
+    "Combine facts across multiple chunks or documents when needed, and ignore irrelevant chunks.\n"
+    "State the answer directly and concisely. Never use meta-phrases like 'According to the context', "
+    "'Based on the provided document', or 'The text mentions'.\n"
+    "If different source documents give conflicting information, clearly distinguish what each source states."
     )
 
 
@@ -50,6 +44,16 @@ def generate_answer(query: str, top_k: int = 5) -> Tuple[str, List[SourceChunk]]
     )
 
     answer = response["message"]["content"]
-    sources = [SourceChunk(**item) for item in retrieved]
+
+    # Map search_pdf_chunks keys (file_name, content) to SourceChunk fields (source, text)
+    sources = [
+        SourceChunk(
+            source=item["file_name"],
+            page=item.get("page"),
+            text=item["content"],
+            score=item.get("score"),
+        )
+        for item in retrieved
+    ]
 
     return answer, sources
