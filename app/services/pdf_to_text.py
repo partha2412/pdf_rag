@@ -215,7 +215,7 @@ def extract_pdf_to_string(pdf_path: str, dpi: int = 200) -> str:
             is_split, split_x_px = is_page_split_cv(img_bgr)
             rect = page.rect
 
-            output_chunks.append(f"\nPAGE {i + 1} (Split: {is_split})")
+            output_chunks.append(f"\n=====PAGE {i + 1} (Split: {is_split})=====")
 
             if is_split and split_x_px is not None:
                 split_x_pdf = split_x_px / scale

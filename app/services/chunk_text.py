@@ -1,43 +1,38 @@
-from typing import Any, Dict, List
+import re
 
 def create_chunks(
-    text: str, source: str, chunk_size: int = 500, overlap: int = 50
-) -> List[Dict[str, Any]]:
-    """
-    Splits a plain text string into overlapping chunks.
-    Returns `chunks` formatted as List[Dict[str, Any]].
-    """
-    chunks: List[Dict[str, Any]] = []
-    text = text.strip()
+    raw_text: str,
+    chunk_size: int = 400,
+    overlap: int = 50
+) -> list[dict]:
+    page_pattern = r"=====PAGE\s+(\d+)(?:\s*\(Split:\s*\w+\))?====="
+    parts = re.split(page_pattern, raw_text)
 
-    if not text:
-        return chunks
+    all_chunks = []
 
-    start = 0
-    chunk_id = 0
-    text_len = len(text)
+    for i in range(1, len(parts), 2):
+        page_num = int(parts[i])
+        body = parts[i + 1]
 
-    while start < text_len:
-        end = start + chunk_size
-        chunk_text = text[start:end].strip()
+        # Clean up side headers and excessive whitespace/newlines
+        clean_body = re.sub(r"--- (?:LEFT|RIGHT) SIDE ---", "", body)
+        clean_body = re.sub(r"\n{2,}", "\n", clean_body).strip()
 
-        if chunk_text:
-            chunks.append(
-                {
-                    "id": f"{source}_chunk_{chunk_id}",
-                    "text": chunk_text,
-                    "metadata": {
-                        "source": source,
-                        "chunk_index": chunk_id,
-                    },
-                }
-            )
-            chunk_id += 1
+        # Split the page text into multiple overlapping sub-chunks
+        step = chunk_size - overlap
+        for chunk_idx, start in enumerate(range(0, len(clean_body), step)):
+            sub_text = clean_body[start : start + chunk_size].strip()
+            if not sub_text:
+                continue
 
-        # Advance window with overlap
-        start += chunk_size - overlap
+            all_chunks.append({
+                "chunk_id": f"page_{page_num}_part_{chunk_idx + 1}",
+                "page": page_num,
+                "part": chunk_idx + 1,
+                "content": sub_text
+            })
 
-    return chunks
+    return all_chunks
 
-
-
+# Example usage:
+# chunks = chunk_pages_into_subchunks(raw_text, chunk_size=400, overlap=50)

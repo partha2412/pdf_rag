@@ -5,6 +5,7 @@ from app.schemas import QueryRequest, QueryResponse, UploadResponse
 from app.services.pdf_processor import process_pdf
 from app.services.pdf_to_text import extract_pdf_to_string
 from app.services.vector_store import store_chunks
+from app.services.vector_db import store_pdf_chunks
 from app.services.rag_engine import generate_answer
 from app.services.chunk_text import create_chunks
 
@@ -31,15 +32,15 @@ async def ingest_pdf(file: UploadFile = File(...)):
         text = extract_pdf_to_string(str(file_path))
         # print(text)
         # split into chunks
-        chunks = create_chunks(text=text, source=file.filename, overlap=0)
+        chunks = create_chunks(raw_text=text)
         #store in vector DB
-        chunks_stored = store_chunks(chunks, source=file.filename)
-        
-        # return {"text":text, "chunk": chunks, "db": chunks_stored}
+        # chunks_stored = store_chunks(chunks, source=file.filename)
+        result = store_pdf_chunks(chunks=chunks, file_name=file.filename)
+        return {"textx":text, "chunk": chunks, "result":result}
         return UploadResponse(
             filename=file.filename,
-            chunks_added=chunks_stored,
-            message="PDF ingested successfully.",
+            chunks_added=result.get("stored_chunks", 0),
+            message=result.get("message", "PDF processed."),
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to process PDF: {str(e)}")
